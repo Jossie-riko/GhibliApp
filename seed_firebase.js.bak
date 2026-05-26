@@ -1,0 +1,306 @@
+// ============================================================
+// SCRIPT PARA POBLAR FIREBASE CON DATOS GHIBLI
+// Ejecútalo UNA SOLA VEZ desde la terminal del proyecto:
+//   node seed_firebase.js
+//
+// Requiere: npm install firebase (ya instalado en el proyecto)
+// ============================================================
+
+import { initializeApp } from 'firebase/app';
+import { getFirestore, doc, setDoc, collection } from 'firebase/firestore';
+
+// ⚠️ REEMPLAZA CON TUS DATOS DE FIREBASE
+const firebaseConfig = {
+ apiKey: "AIzaSyCAxrm5ipRi-XQfuRJHkfrRjyuPewcfZko",
+  authDomain: "ghibliapp-95c07.firebaseapp.com",
+  projectId: "ghibliapp-95c07",
+  storageBucket: "ghibliapp-95c07.firebasestorage.app",
+  messagingSenderId: "126917095802",
+  appId: "1:126917095802:web:752fab88e8dea37b2a26c3",
+  measurementId: "G-HECPBJFJ6E"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+// ────────────────────────────────────────────────────────────
+// COLECCIÓN: peliculas (traídas de la API de Ghibli)
+// Relación con la API: el campo "id" corresponde al ID
+// de la película en https://ghibliapi.vercel.app/films/
+// ────────────────────────────────────────────────────────────
+const peliculas = [
+  {
+    id: "2baf70d1-42bb-4437-b551-e5fed5a87abe",
+    titulo: "El Castillo en el Cielo",
+    title: "Castle in the Sky",
+    director: "Hayao Miyazaki",
+    anio: 1986,
+    descripcion: "Una niña con un cristal mágico conoce a un piloto y juntos buscan la legendaria ciudad flotante de Laputa.",
+    rt_score: 95,
+    running_time: 124,
+    image: "https://image.tmdb.org/t/p/w500/npOnzAbLh6VOIu3naU5QaEcTepo.jpg",
+    movie_banner: "https://image.tmdb.org/t/p/original/3cyjYtLWCBE1uvWINHFsFnE8LUK.jpg",
+  },
+  {
+    id: "58611129-2dbc-4a81-a72f-77ddfc1b1b49",
+    titulo: "Mi Vecino Totoro",
+    title: "My Neighbor Totoro",
+    director: "Hayao Miyazaki",
+    anio: 1988,
+    descripcion: "Dos niñas se mudan al campo y descubren que el bosque cercano está habitado por criaturas mágicas, incluyendo al gran espíritu Totoro.",
+    rt_score: 94,
+    running_time: 86,
+    image: "https://image.tmdb.org/t/p/w500/rtGDOeG9LzoerkDGZF9dnVeLppL.jpg",
+    movie_banner: "https://image.tmdb.org/t/p/original/etqr6fOOCXQOgwrQXaKwenE7ooI.jpg",
+  },
+  {
+    id: "ea660b10-85c4-4ae3-8a5f-41f59a8df2dc",
+    titulo: "El Servicio de Entrega de Kiki",
+    title: "Kiki's Delivery Service",
+    director: "Hayao Miyazaki",
+    anio: 1989,
+    descripcion: "Una joven bruja de 13 años se muda a una nueva ciudad y abre un servicio de entregas volando en su escoba.",
+    rt_score: 98,
+    running_time: 102,
+    image: "https://image.tmdb.org/t/p/w500/7nO5dUHs3s52QL1CJhTFHfOXkCY.jpg",
+    movie_banner: "https://image.tmdb.org/t/p/original/1vDlpOEHqQn0jC0H5sZHMqLXgqx.jpg",
+  },
+  {
+    id: "1b67aa9a-2e4a-45af-ac98-64d6ad15b16c",
+    titulo: "La Princesa Mononoke",
+    title: "Princess Mononoke",
+    director: "Hayao Miyazaki",
+    anio: 1997,
+    descripcion: "Un joven guerrero viaja al oeste buscando la cura para una maldición y se ve atrapado en el conflicto entre los dioses del bosque y los humanos.",
+    rt_score: 97,
+    running_time: 134,
+    image: "https://image.tmdb.org/t/p/w500/4RpGPqsLxVOarMiqpj9KSS8bODu.jpg",
+    movie_banner: "https://image.tmdb.org/t/p/original/kwA8W9dBGRlIc9hbFBzBMX6VPVZ.jpg",
+  },
+  {
+    id: "dc2e6bd1-8156-4886-adff-b39e6043af0c",
+    titulo: "El Viaje de Chihiro",
+    title: "Spirited Away",
+    director: "Hayao Miyazaki",
+    anio: 2001,
+    descripcion: "Una niña de 10 años entra accidentalmente al mundo de los espíritus y debe trabajar en un baño mágico para rescatar a sus padres.",
+    rt_score: 97,
+    running_time: 125,
+    image: "https://image.tmdb.org/t/p/w500/39wmItIWsg5sZMyRUHLkWBcuVCM.jpg",
+    movie_banner: "https://image.tmdb.org/t/p/original/bSXfU4dwZyBA1vMmXvejdRXBvuF.jpg",
+  },
+  {
+    id: "90b72513-afd4-4570-84de-a56c312fdf81",
+    titulo: "El Castillo Ambulante de Howl",
+    title: "Howl's Moving Castle",
+    director: "Hayao Miyazaki",
+    anio: 2004,
+    descripcion: "Una joven sombrerera es maldecida por una bruja y convertida en anciana; su única esperanza es el misterioso mago Howl y su castillo ambulante.",
+    rt_score: 87,
+    running_time: 119,
+    image: "https://image.tmdb.org/t/p/w500/tHbMIIF51rguMNSastqoQwR9rB4.jpg",
+    movie_banner: "https://image.tmdb.org/t/p/original/xt2wRBXPAHLm0PT1P6FpnbufNTF.jpg",
+  },
+  {
+    id: "45204234-adfd-45cb-a505-a8e7a676b114",
+    titulo: "Ponyo en el Acantilado",
+    title: "Ponyo",
+    director: "Hayao Miyazaki",
+    anio: 2008,
+    descripcion: "Un pez mágico con apariencia de niña escapa del fondo del mar y se enamora de un niño humano, desencadenando poderes que amenazan el equilibrio del mundo.",
+    rt_score: 92,
+    running_time: 101,
+    image: "https://image.tmdb.org/t/p/w500/ygGmAO60t8GyqYAOcuZSMqnPuaY.jpg",
+    movie_banner: "https://image.tmdb.org/t/p/original/4UMLAUHEMpICoqBkDxLBjcJEuVd.jpg",
+  },
+  {
+    id: "578ae244-7750-4d9f-867b-f3cd3d6fecf8",
+    titulo: "Se Levanta el Viento",
+    title: "The Wind Rises",
+    director: "Hayao Miyazaki",
+    anio: 2013,
+    descripcion: "La historia inspirada en la vida del diseñador de aviones Jiro Horikoshi, quien soñaba con crear bellas aeronaves en el Japón de preguerra.",
+    rt_score: 89,
+    running_time: 126,
+    image: "https://image.tmdb.org/t/p/w500/aB8Lkg7R1FLr5lJPlHBPDtmU8sL.jpg",
+    movie_banner: "https://image.tmdb.org/t/p/original/xTHltMrZdVnVmrl8TFRTlNT75FJ.jpg",
+  },
+];
+
+// ────────────────────────────────────────────────────────────
+// COLECCIÓN: personajes (para el juego "¿Quién soy?")
+// Estructura:
+//   - nombre: nombre del personaje (la respuesta del juego)
+//   - pelicula: debe coincidir con el field "title" de la API
+//   - imagen: URL de imagen del personaje
+//   - pista: una pista para el jugador
+// ────────────────────────────────────────────────────────────
+const personajes = [
+  // ── El Viaje de Chihiro ────────────────────────────────────
+  {
+    id: "chihiro",
+    nombre: "Chihiro",
+    pelicula: "Spirited Away",
+    imagen: "https://static.wikia.nocookie.net/studio-ghibli/images/6/60/Chihiro-spirited-away.jpg",
+    pista: "Protagonista de 10 años que trabaja en un baño de espíritus para salvar a sus padres.",
+  },
+  {
+    id: "haku",
+    nombre: "Haku",
+    pelicula: "Spirited Away",
+    imagen: "https://static.wikia.nocookie.net/studio-ghibli/images/8/8d/Haku.jpg",
+    pista: "Misterioso joven que puede transformarse en dragón blanco. Ayuda a la protagonista.",
+  },
+  {
+    id: "yubaba",
+    nombre: "Yubaba",
+    pelicula: "Spirited Away",
+    imagen: "https://static.wikia.nocookie.net/studio-ghibli/images/c/c9/Yubaba.jpg",
+    pista: "Bruja de nariz enorme que dirige el baño de espíritus y tiene un bebé gigante.",
+  },
+  {
+    id: "sin-cara",
+    nombre: "Sin Cara",
+    pelicula: "Spirited Away",
+    imagen: "https://static.wikia.nocookie.net/studio-ghibli/images/6/6f/No-face.jpg",
+    pista: "Espíritu silencioso de máscara blanca que puede absorber a otros seres. En inglés: No-Face.",
+  },
+  // ── Mi Vecino Totoro ────────────────────────────────────────
+  {
+    id: "totoro",
+    nombre: "Totoro",
+    pelicula: "My Neighbor Totoro",
+    imagen: "https://static.wikia.nocookie.net/studio-ghibli/images/0/09/Totoro.jpg",
+    pista: "Gran espíritu gris del bosque que solo pueden ver los niños. Tiene una panza enorme.",
+  },
+  {
+    id: "satsuki",
+    nombre: "Satsuki",
+    pelicula: "My Neighbor Totoro",
+    imagen: "https://static.wikia.nocookie.net/studio-ghibli/images/1/19/Satsuki.jpg",
+    pista: "Niña mayor de la familia Kusakabe, cuida de su hermana menor mientras su mamá está en el hospital.",
+  },
+  {
+    id: "mei",
+    nombre: "Mei",
+    pelicula: "My Neighbor Totoro",
+    imagen: "https://static.wikia.nocookie.net/studio-ghibli/images/3/3e/Mei.jpg",
+    pista: "La hermana pequeña, de 4 años. Fue la primera en encontrar al gran espíritu del bosque.",
+  },
+  // ── La Princesa Mononoke ────────────────────────────────────
+  {
+    id: "san",
+    nombre: "San",
+    pelicula: "Princess Mononoke",
+    imagen: "https://static.wikia.nocookie.net/studio-ghibli/images/a/ac/San.jpg",
+    pista: "Joven criada por lobos que lucha para proteger el bosque de los humanos.",
+  },
+  {
+    id: "ashitaka",
+    nombre: "Ashitaka",
+    pelicula: "Princess Mononoke",
+    imagen: "https://static.wikia.nocookie.net/studio-ghibli/images/8/87/Ashitaka.jpg",
+    pista: "Joven príncipe que viaja al oeste con una maldición en su brazo y un alce como montura.",
+  },
+  // ── El Castillo Ambulante de Howl ───────────────────────────
+  {
+    id: "howl",
+    nombre: "Howl",
+    pelicula: "Howl's Moving Castle",
+    imagen: "https://static.wikia.nocookie.net/studio-ghibli/images/4/42/Howl.jpg",
+    pista: "Mago con cabello dorado que vive en un castillo con patas. Puede transformarse en pájaro.",
+  },
+  {
+    id: "sophie",
+    nombre: "Sophie",
+    pelicula: "Howl's Moving Castle",
+    imagen: "https://static.wikia.nocookie.net/studio-ghibli/images/9/9b/Sophie_Hatter.jpg",
+    pista: "Joven sombrerera maldecida por la Bruja de las Páramos que la convierte en anciana.",
+  },
+  {
+    id: "calcifer",
+    nombre: "Calcifer",
+    pelicula: "Howl's Moving Castle",
+    imagen: "https://static.wikia.nocookie.net/studio-ghibli/images/c/cf/Calcifer.jpg",
+    pista: "Demonio del fuego que vive en la chimenea del castillo y tiene un contrato con Howl.",
+  },
+  // ── El Servicio de Entrega de Kiki ─────────────────────────
+  {
+    id: "kiki",
+    nombre: "Kiki",
+    pelicula: "Kiki's Delivery Service",
+    imagen: "https://static.wikia.nocookie.net/studio-ghibli/images/c/c0/Kiki.jpg",
+    pista: "Bruja de 13 años con lazo rojo que vuela en escoba y abre una empresa de mensajería.",
+  },
+  {
+    id: "jiji",
+    nombre: "Jiji",
+    pelicula: "Kiki's Delivery Service",
+    imagen: "https://static.wikia.nocookie.net/studio-ghibli/images/0/01/Jiji.jpg",
+    pista: "Gato negro y parlanchín que acompaña a la pequeña bruja en todas sus aventuras.",
+  },
+  // ── Ponyo ───────────────────────────────────────────────────
+  {
+    id: "ponyo",
+    nombre: "Ponyo",
+    pelicula: "Ponyo",
+    imagen: "https://static.wikia.nocookie.net/studio-ghibli/images/5/58/Ponyo.jpg",
+    pista: "Pez mágica con cara de niña que usa el poder del océano para convertirse en humana.",
+  },
+  {
+    id: "sosuke",
+    nombre: "Sosuke",
+    pelicula: "Ponyo",
+    imagen: "https://static.wikia.nocookie.net/studio-ghibli/images/2/23/Sosuke.jpg",
+    pista: "Niño de 5 años que vive en un acantilado frente al mar y rescata a la pececita mágica.",
+  },
+  // ── El Castillo en el Cielo ────────────────────────────────
+  {
+    id: "sheeta",
+    nombre: "Sheeta",
+    pelicula: "Castle in the Sky",
+    imagen: "https://static.wikia.nocookie.net/studio-ghibli/images/a/ae/Sheeta.jpg",
+    pista: "Niña que posee un cristal de Laputa. Es descendiente de la familia real de la ciudad flotante.",
+  },
+  {
+    id: "pazu",
+    nombre: "Pazu",
+    pelicula: "Castle in the Sky",
+    imagen: "https://static.wikia.nocookie.net/studio-ghibli/images/b/b0/Pazu.jpg",
+    pista: "Joven minero y piloto que sueña con encontrar Laputa como su padre. Toca la trompeta.",
+  },
+];
+
+// ────────────────────────────────────────────────────────────
+// Ejecutar seed
+// ────────────────────────────────────────────────────────────
+async function seed() {
+  console.log('🌱 Iniciando seed de Firebase...\n');
+
+  // Guardar películas
+  console.log('📽️  Guardando películas...');
+  for (const pelicula of peliculas) {
+    const { id, ...datos } = pelicula;
+    await setDoc(doc(db, 'peliculas', id), datos);
+    console.log(`   ✅ ${datos.titulo}`);
+  }
+
+  // Guardar personajes
+  console.log('\n🎭 Guardando personajes...');
+  for (const personaje of personajes) {
+    const { id, ...datos } = personaje;
+    await setDoc(doc(db, 'personajes', id), datos);
+    console.log(`   ✅ ${datos.nombre} (${datos.pelicula})`);
+  }
+
+  console.log('\n🎉 ¡Seed completado exitosamente!');
+  console.log('📊 Colecciones creadas:');
+  console.log(`   - peliculas: ${peliculas.length} documentos`);
+  console.log(`   - personajes: ${personajes.length} documentos`);
+  process.exit(0);
+}
+
+seed().catch((err) => {
+  console.error('❌ Error en el seed:', err);
+  process.exit(1);
+});
